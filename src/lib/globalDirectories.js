@@ -68,3 +68,19 @@ export function globalDirectories(country,need) {
  } else links.push(['UNHCR · Refugees / Refugiados / Refijye','https://help.unhcr.org/']);
  return links;
 }
+
+export function localReferral(point,need) {
+ if(need==='food' && Math.abs(point.lat-35.68)<0.18 && Math.abs(point.lng-139.76)<0.22)
+  return {name:'Second Harvest Japan · Tokyo',url:'https://2hj.org/english/recipient/',detail:{
+   en:'Check the food pantry application steps before visiting. Bring photo ID and a bag.',
+   es:'Consulta los pasos de inscripción antes de ir. Lleva una identificación con foto y una bolsa.',
+   ht:'Tcheke etap pou enskri anvan ou ale. Pote yon pyès idantite ak foto ak yon sak.'
+  }};
+ if(need==='shelter' && Math.abs(point.lat+33.87)<0.4 && Math.abs(point.lng-151.21)<0.6)
+  return {name:'Link2home · NSW',url:'https://www.nsw.gov.au/housing-and-construction/social-affordable/emergency-housing/homelessness',phone:'1800 152 152',detail:{
+   en:'Call any time for information. Accommodation referrals are available from 9 am to 10 pm local time.',
+   es:'Información telefónica las 24 horas. Derivaciones a alojamiento de 9:00 a 22:00, hora local.',
+   ht:'Rele nenpòt lè pou enfòmasyon. Yo bay referans pou lojman ant 9 am ak 10 pm lè lokal.'
+  }};
+ return null;
+}

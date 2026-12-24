@@ -69,3 +69,13 @@ test('French residential care facilities are not emergency shelters',()=>{
  const places=names.map((name,osm_id)=>({properties:{name,osm_type:'W',osm_id,osm_value:'social_facility'},geometry:{coordinates:[2.35,48.86]}}));
  assert.deepEqual(communityPlaces(places,{lat:48.86,lng:2.35},'shelter').map(s=>s.name),[names[2]]);
 });
+
+import { localReferral } from '../src/lib/globalDirectories.js';
+test('referrals apply only to the local area and selected need',()=>{
+ const tokyo={lat:35.68,lng:139.76},sydney={lat:-33.87,lng:151.21};
+ assert.match(localReferral(tokyo,'food').name,/Second Harvest/);
+ assert.equal(localReferral(tokyo,'shelter'),null);
+ assert.equal(localReferral(sydney,'shelter').phone,'1800 152 152');
+ assert.equal(localReferral(sydney,'food'),null);
+ assert.equal(localReferral({lat:-37.81,lng:144.96},'shelter'),null);
+});

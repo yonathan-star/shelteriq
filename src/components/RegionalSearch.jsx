@@ -1,4 +1,4 @@
-import { globalDirectories } from '../lib/globalDirectories.js';
+import { globalDirectories, localReferral } from '../lib/globalDirectories.js';
 import { useEffect, useState } from 'react';
 import { broward, dc, mexico, regionAt, dcServices } from '../lib/regions.js';
 import { getDistanceMiles } from '../lib/geo.js';
@@ -6,9 +6,9 @@ import { routingCopy } from '../lib/routingCopy.js';
 import { ServiceMap } from './ServiceMap.jsx';
 
 const words={
- en:['Where do you need help?','City and state or country','Find city','Change area','Near me','City searches use Photon. Nearby searches share a rounded location with Photon and, for UK food searches, Give Food.','No nearby listings found. Try a nearby city.','Search unavailable. Try again or use a directory below.','Shelter','Food','With children','Men','Women','Call first to confirm eligibility and availability.','Directory listings only. Confirm eligibility, hours and availability before travel.','Family intake for DC residents. Assessment required.','DC shelter hotline','View source','US services','Mexico services','Searching…','Search Google Maps','Location unavailable. Enter your city.','City information','Recheck your area before starting a long trip.'],
- es:['¿Dónde necesitas ayuda?','Ciudad, estado o país','Buscar ciudad','Cambiar zona','Cerca de mí','Photon busca ciudades y recibe una ubicación aproximada en búsquedas locales. Give Food también la recibe al buscar comida en el Reino Unido.','Sin resultados aquí. Prueba una ciudad cercana.','Búsqueda no disponible. Inténtalo de nuevo o usa un directorio.','Albergue','Comida','Con niños','Hombres','Mujeres','Llama antes para confirmar requisitos y disponibilidad.','Confirma los requisitos, el horario y la disponibilidad antes de ir.','Evaluación obligatoria para familias residentes de DC.','Línea de albergues de DC','Ver fuente','Servicios en EE. UU.','Servicios en México','Buscando…','Buscar en Google Maps','Ubicación no disponible. Escribe tu ciudad.','Información municipal','Revisa la zona antes de viajar lejos.'],
- ht:['Ki kote ou bezwen èd?','Vil, eta oswa peyi','Chèche vil','Chanje zòn','Toupre mwen','Photon chèche vil epi resevwa yon pozisyon apwoksimatif pou rechèch lokal. Give Food resevwa l tou pou manje nan Wayòm Ini.','Pa gen rezilta isit la. Eseye yon vil toupre.','Rechèch la pa mache. Eseye ankò oswa itilize yon anyè.','Abri','Manje','Avèk timoun','Gason','Fanm','Rele anvan pou konfime kondisyon ak disponiblite.','Verifye kondisyon yo, lè sèvis la ak disponiblite anvan ou ale.','Fanmi ki rete DC dwe fè yon evalyasyon.','Liy abri DC','Gade sous','Sèvis Ozetazini','Sèvis Meksik','N ap chèche…','Chèche sou Google Maps','Pozisyon pa disponib. Antre vil ou.','Enfòmasyon vil la','Tcheke zòn nan anvan yon vwayaj long.']
+ en:['Where do you need help?','City and state or country','Find city','Change area','Near me','City searches use Photon. Nearby searches share a rounded location with Photon and, for UK food searches, Give Food.','No map listings found nearby. Try another city or use the links here.','Search unavailable. Try again or use a directory below.','Shelter','Food','With children','Men','Women','Call first to confirm eligibility and availability.','Directory listings only. Confirm eligibility, hours and availability before travel.','Family intake for DC residents. Assessment required.','DC shelter hotline','View source','US services','Mexico services','Searching…','Search Google Maps','Location unavailable. Enter your city.','City information','Recheck your area before starting a long trip.'],
+ es:['¿Dónde necesitas ayuda?','Ciudad, estado o país','Buscar ciudad','Cambiar zona','Cerca de mí','Photon busca ciudades y recibe una ubicación aproximada en búsquedas locales. Give Food también la recibe al buscar comida en el Reino Unido.','Sin lugares en el mapa. Prueba otra ciudad o usa estos enlaces.','Búsqueda no disponible. Inténtalo de nuevo o usa un directorio.','Albergue','Comida','Con niños','Hombres','Mujeres','Llama antes para confirmar requisitos y disponibilidad.','Confirma los requisitos, el horario y la disponibilidad antes de ir.','Evaluación obligatoria para familias residentes de DC.','Línea de albergues de DC','Ver fuente','Servicios en EE. UU.','Servicios en México','Buscando…','Buscar en Google Maps','Ubicación no disponible. Escribe tu ciudad.','Información municipal','Revisa la zona antes de viajar lejos.'],
+ ht:['Ki kote ou bezwen èd?','Vil, eta oswa peyi','Chèche vil','Chanje zòn','Toupre mwen','Photon chèche vil epi resevwa yon pozisyon apwoksimatif pou rechèch lokal. Give Food resevwa l tou pou manje nan Wayòm Ini.','Pa gen rezilta sou kat la. Eseye yon lòt vil oswa sèvi ak lyen sa yo.','Rechèch la pa mache. Eseye ankò oswa itilize yon anyè.','Abri','Manje','Avèk timoun','Gason','Fanm','Rele anvan pou konfime kondisyon ak disponiblite.','Verifye kondisyon yo, lè sèvis la ak disponiblite anvan ou ale.','Fanmi ki rete DC dwe fè yon evalyasyon.','Liy abri DC','Gade sous','Sèvis Ozetazini','Sèvis Meksik','N ap chèche…','Chèche sou Google Maps','Pozisyon pa disponib. Antre vil ou.','Enfòmasyon vil la','Tcheke zòn nan anvan yon vwayaj long.']
 };
 async function lookup(params,signal) {
  const response=await fetch('/api/places?'+new URLSearchParams(params),{signal});
@@ -75,6 +75,7 @@ function LocalResults({region,language,need,family,openMap}) {
  },[region,term,official]);
  const items=official?dcServices(need,family):state?.items;
  const country=state?.country||region.country||(official?'US':region.id==='cdmx'?'MX':'');
+ const referral=localReferral(region,need);
  const credits=new Set(items?.map(s=>s.provider));
  const place=region.id==='local'&&!region.country?'':region.name;
  const query=(spanish||country==='MX'?(need==='food'?'comedor comunitario':'albergue para personas sin hogar'):(need==='food'?'food pantry':'homeless shelter'))+' '+place;
@@ -85,6 +86,12 @@ function LocalResults({region,language,need,family,openMap}) {
    <strong>{need==='food'?'Comedores Populares para el Bienestar':'Centro de Valoración y Canalización'}</strong>
    <p>{t[13]}</p>
    <a target="_blank" rel="noreferrer" href={need==='food'?'https://www.dif.cdmx.gob.mx/programas/programa/programa-comedores-populares':'https://infocdmx.org.mx/personasituacioncalle/'}>{t[17]} · CDMX</a>
+  </article>}
+  {referral&&<article className="release-card">
+   <strong>{referral.name}</strong>
+   <p>{referral.detail[language]}</p>
+   {referral.phone&&<a href={'tel:'+referral.phone.replaceAll(' ','')}>{L.call} · {referral.phone}</a>}
+   <a href={referral.url} target="_blank" rel="noreferrer">{t[17]}</a>
   </article>}
   <p role="status">{!items?t[20]:state?.failed||(!items.length&&state?.partial)?t[7]:!items.length?t[6]:official?t[13]:t[14]}</p>
   {state?.partial&&items.length>0&&<p className="muted">{language==='es'?'Algunas fuentes no están disponibles.':language==='ht'?'Gen kèk sous ki pa disponib.':'Some directories are unavailable.'}</p>}
