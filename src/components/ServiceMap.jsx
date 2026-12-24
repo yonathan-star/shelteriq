@@ -7,6 +7,7 @@ import { safeSpots } from '../data/safeSpots.js';
 import { directionsUrl, phoneUrl } from '../lib/mapLinks.js';
 import { requestRoute, routeInstruction } from '../lib/routing.js';
 import { routingCopy } from '../lib/routingCopy.js';
+import { trackTurn } from '../lib/turnProgress.js';
 import { getDistanceMiles } from '../lib/geo.js';
 
 const modes = [['WALKING','walk'],['BICYCLING','bike'],['DRIVING','drive'],['TRANSIT','transit']];
@@ -19,7 +20,7 @@ function popup(service, L, onNavigate) {
  const href=directionsUrl(service);if(href){const a=document.createElement('a');a.href=href;a.target='_blank';a.rel='noopener noreferrer';a.textContent=L.directions;node.append(a);}
  return node;
 }
-export function ServiceMap({services:results=[],userCoords,userHeading,userAccuracy,language='en',navTarget,onClearNavTarget,onNavigate}) {
+export function ServiceMap({services:results=[],userCoords,userHeading,userAccuracy,language='en',navTarget,onClearNavTarget,onNavigate,onRequestLocation,locating,locationError}) {
  const L=routingCopy(language);
  const container=useRef(null),map=useRef(null),group=useRef(null),location=useRef(null),routeLayer=useRef(null),located=useRef(false);
  const [nearby,setNearby]=useState(false),[mode,setMode]=useState('WALKING'),[retry,setRetry]=useState(0),[follow,setFollow]=useState(false),[stepIndex,setStepIndex]=useState(0);
@@ -80,11 +81,13 @@ export function ServiceMap({services:results=[],userCoords,userHeading,userAccur
    map.current.fitBounds(line.getBounds(),{paddingTopLeft:[30,100],paddingBottomRight:[30,45],maxZoom:16,animate:false});
   }
  },[route,navTarget]);
+ const lastFix=useRef(null);
  useEffect(()=>{
-  if(!route||!userCoords||(Number.isFinite(userAccuracy)&&userAccuracy>80))return;
-  const next=route.steps[stepIndex+1]?.maneuver.location;
-  if(next&&getDistanceMiles(userCoords,{lng:next[0],lat:next[1]})<.016)setStepIndex(i=>Math.min(i+1,route.steps.length-1));
+  const progress=trackTurn(lastFix.current,route,userCoords,userAccuracy,stepIndex);
+  lastFix.current=progress.fix;
+  if(progress.advance)setStepIndex(i=>i===stepIndex?i+1:i);
  },[route,userCoords,userAccuracy,stepIndex]);
+ const locationStatus = locationError ? L.noLocation : locating ? L.locating : L.location;
  const activeStep=route?.steps[stepIndex];
  const arrived=navTarget?.coords&&userCoords&&(!Number.isFinite(userAccuracy)||userAccuracy<=80)&&getDistanceMiles(userCoords,navTarget.coords)<.03;
  const turnSymbol=arrived?'●':activeStep?.maneuver.type?.includes('roundabout')?'↻':activeStep?.maneuver.modifier?.includes('left')?'↰':activeStep?.maneuver.modifier?.includes('right')?'↱':'↑';
@@ -95,19 +98,24 @@ export function ServiceMap({services:results=[],userCoords,userHeading,userAccur
   <label className="nearby-toggle"><input type="checkbox" checked={nearby} onChange={e=>setNearby(e.target.checked)}/>{L.nearby}</label></>}
   <div className="route-map-stage">
    <div className="map-hero"><div ref={container} className="hazard-map" aria-label={L.title}/></div>
-   {navTarget&&!route&&<div className="map-turn-banner route-status-banner" role="status"><p>{mode==='TRANSIT'?L.transitNote:!userCoords?L.location:current?.error?L.failed:L.loading}</p></div>}
+   {navTarget&&!route&&<div className="map-turn-banner route-status-banner" role="status"><p>{mode==='TRANSIT'?L.transitNote:!userCoords?locationStatus:current?.error?L.failed:L.loading}</p></div>}
    {navTarget&&route&&<div className="map-turn-banner free-route-step" aria-live="polite"><span className="turn-symbol" aria-hidden="true">{turnSymbol}</span><div><small>{arrived?L.arrival:`${L.step} ${stepIndex+1} ${L.of} ${route.steps.length}`}</small><p>{arrived?navTarget.name:routeInstruction(activeStep,language)}</p>{!arrived&&activeStep&&<small>{Math.round(activeStep.distance)} m</small>}</div></div>}
    {navTarget&&route&&<button className="map-follow-control" aria-pressed={follow} onClick={()=>setFollow(v=>!v)}>{follow?L.following:L.follow}</button>}
   </div>
   {navTarget&&<section className="release-card destination-card" aria-label="In-app navigation">
    <strong>{navTarget.name}</strong>
    <div className="free-route-modes">{modes.map(([id,label])=><button key={id} className="btn-mode" aria-pressed={mode===id} onClick={()=>setMode(id)}>{L[label]}</button>)}</div>
-   {mode==='TRANSIT'?<p role="status">{L.transitNote}</p>:!userCoords?<p role="status">{L.location}</p>:current?.error?<p role="alert">{L.failed}</p>:!route?<p role="status">{L.loading}</p>:<>
+   {mode==='TRANSIT'?<p role="status">{L.transitNote}</p>:!userCoords?<div className="route-location-action">
+    <p className="muted">{L.privacy}</p>
+    {onRequestLocation && <button className="btn-mode" disabled={locating} onClick={onRequestLocation}>
+     {locating ? L.locating : locationError ? L.retryLocation : L.useLocation}
+    </button>}
+   </div>:current?.error?<div role="alert"><p>{L.failed}</p><button className="btn-mode" onClick={startAgain}>{L.retry}</button></div>:!route?<p role="status">{L.loading}</p>:<>
     <p className="route-summary">{(route.distance/1609.344).toFixed(1)} mi · {Math.max(1,Math.round(route.duration/60))} min</p>
     <div className="free-route-modes route-step-controls"><button className="btn-mode" disabled={stepIndex===0} onClick={()=>setStepIndex(i=>i-1)}>{L.previous}</button><button className="btn-mode" disabled={stepIndex>=route.steps.length-1} onClick={()=>setStepIndex(i=>i+1)}>{L.next}</button></div>
    </>}
    <details className="route-directions"><summary>{L.more}</summary><p>{navTarget.address}</p>{route&&<ol>{route.steps.map((s,i)=><li key={i}>{routeInstruction(s,language)} · {Math.round(s.distance)} m</li>)}</ol>}
-    {userCoords&&mode!=='TRANSIT'&&<button className="btn-reset" disabled={Boolean(routeKey&&!current)} onClick={startAgain}>{L.retry}</button>}
+    {userCoords&&mode!=='TRANSIT'&&!current?.error&&<button className="btn-reset" disabled={Boolean(routeKey&&!current)} onClick={startAgain}>{L.retry}</button>}
     <p className="muted">{L.privacy}</p><p className="muted">{L.caution}</p>
    </details>
    {external&&<a className="official-action" href={external} target="_blank" rel="noopener noreferrer">{L.directions}</a>}

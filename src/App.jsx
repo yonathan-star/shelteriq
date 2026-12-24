@@ -51,8 +51,10 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [searchMessage, setSearchMessage] = useState("");
   const [crisis, setCrisis] = useState(null); // { type, situation }
-  const [locationEnabled,setLocationEnabled]=useState(false);
-  const { coords, heading, speed, accuracy,error:locationError } = useGeolocation(locationEnabled);
+  const [locationRequest, setLocationRequest] = useState(0);
+  const locationEnabled = locationRequest > 0;
+  const requestLocation = () => setLocationRequest(n => n + 1);
+  const { coords, heading, speed, accuracy,error:locationError } = useGeolocation(locationEnabled, locationRequest);
 
   const setStandardView = (nextView) => {
     setLastStandardView(nextView);
@@ -264,13 +266,16 @@ export default function App() {
         )}
         {view === "map" && (
           <div className="tab-content map-panel">
-            {!locationEnabled&&<button className="map-location-prompt" aria-label={language==="es"?"Usar mi ubicación":language==="ht"?"Sèvi ak kote mwen ye":"Use my location"} title={language==="es"?"Usar mi ubicación":language==="ht"?"Sèvi ak kote mwen ye":"Use my location"} onClick={()=>setLocationEnabled(true)}><LocateFixed size={17}/></button>}
-            {locationEnabled&&locationError&&<p className="location-notice" role="status">{language==='es'?'Ubicación no disponible. Puede explorar el mapa.':language==='ht'?'Kote ou ye pa disponib. Ou ka eksplore kat la.':'Location unavailable. You can still explore the map.'}</p>}
+            {(!locationEnabled || locationError) && !(navTarget && mapMode === "services") && <button className="map-location-prompt" aria-label={language==="es"?"Usar mi ubicación":language==="ht"?"Sèvi ak kote mwen ye":"Use my location"} title={language==="es"?"Usar mi ubicación":language==="ht"?"Sèvi ak kote mwen ye":"Use my location"} onClick={requestLocation}><LocateFixed size={17}/></button>}
+            {locationEnabled && locationError && (!navTarget || coords || mapMode !== "services") && <p className="location-notice" role="status">{language==='es'?'Ubicación no disponible. Puede explorar el mapa.':language==='ht'?'Kote ou ye pa disponib. Ou ka eksplore kat la.':'Location unavailable. You can still explore the map.'}</p>}
             <MapView
               mapMode={mapMode}
               onMapModeChange={setMapMode}
               onNavigateService={handleNavigateToService}
               services={results.length > 0 ? results : []}
+              onRequestLocation={requestLocation}
+              locating={locationEnabled && !locationError && !coords}
+              locationError={locationError}
               userCoords={coords}
               userHeading={heading}
               userSpeed={speed}
