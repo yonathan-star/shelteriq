@@ -13,14 +13,14 @@ export function regionAt(point, name) {
 }
 
 export function communityPlaces(features, center, need) {
-  const pattern = need==='food' ? /food (bank|pantry)|soup kitchen|banco de alimentos|comedor/i : /shelter|albergue|refugio/i;
+  const pattern = need==='food' ? /food (bank|pantry)|soup kitchen|banco de alimentos|comedor|banque alimentaire|tafel|mensa|voedselbank|jadłodajnia|フードバンク|בנק מזון/i : /shelter|albergue|refugio|hébergement d[’']urgence|obdachlosenunterkunft|dormitorio|abrigo|daklozenopvang|schronisko dla bezdomnych|シェルター|בית מחסה/i;
   const found = [];
   for (const feature of features) {
     const p = feature?.properties;
     const [lng,lat] = feature?.geometry?.coordinates || [];
     if (p?.osm_value!=='social_facility' || !['N','W','R'].includes(p.osm_type) || !Number.isInteger(p.osm_id)) continue;
     if (!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180) continue;
-    if (!p.name || !pattern.test(p.name) || /animal|pet shelter|dog|cat shelter|domestic|violence|abuse|confidential|violencia|maltrato/i.test(p.name)) continue;
+    if (!p.name || !pattern.test(p.name) || /animal|pet shelter|dog|cat shelter|domestic|violence|abuse|confidential|violencia|maltrato|mujeres|tiere|dieren|femmes|frauenhaus|animais|animaux|zwierząt|migrante|hospital|scolaire|escolar|immigration|battered|nursing|aged care|elderly|ages? dépendant|personnes âgées|dépendantes|ehpad|retirement|schul|school|domestique|violência|gewalt|alojamiento turístico|perros|gatos|animales|hôtel pour|student|estudantil|universita|wohnheim für senioren/i.test(p.name)) continue;
     const coords={lat,lng}, distance=getDistanceMiles(center,coords);
     if (distance>12) continue;
     const id=({N:'node',W:'way',R:'relation'})[p.osm_type]+'/'+p.osm_id;
