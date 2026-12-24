@@ -1,3 +1,6 @@
+import { RegionPicker, RegionBar, RegionalSearch } from './components/RegionalSearch.jsx';
+import { getDistanceMiles } from './lib/geo.js';
+import { broward } from './lib/regions.js';
 import { uiCopy } from './lib/uiCopy.js';
 import { PrivacyControls } from './components/PrivacyControls.jsx';
 import { validService } from './lib/storage.js';
@@ -31,6 +34,7 @@ function loadSavedResults() {
 }
 
 export default function App() {
+  const [region,setRegion]=useState(null);
   const [showHome, setShowHome] = useState(true);
   const [language, updateLanguage] = useState(()=>["en","es","ht"].includes(localStorage.getItem("sq_language"))?localStorage.getItem("sq_language"):"en");
   const setLanguage=value=>{updateLanguage(value);localStorage.setItem("sq_language",value);};
@@ -53,9 +57,10 @@ export default function App() {
   const [crisis, setCrisis] = useState(null); // { type, situation }
   const [locationRequest, setLocationRequest] = useState(0);
   const locationEnabled = locationRequest > 0;
-  const requestLocation = () => setLocationRequest(n => n + 1);
-  const { coords, heading, speed, accuracy,error:locationError } = useGeolocation(locationEnabled, locationRequest);
+  const requestLocation = () => setLocationRequest(n => Math.abs(n) + 1);
+  const { coords:fix, heading, speed, accuracy,error:locationError } = useGeolocation(locationEnabled, locationRequest);
 
+  const coords=locationEnabled?fix:null;
   const setStandardView = (nextView) => {
     setLastStandardView(nextView);
     setView(nextView);
@@ -153,19 +158,37 @@ export default function App() {
     setStandardView("intake");
   };
 
+  const searching = ['intake','map','results'].includes(view) && !(view==='map'&&mapMode==='hazards');
+  const changeRegion=()=>{
+    setLocationRequest(n=>-Math.abs(n));
+    setNavTarget(null);
+    setMapMode('services');
+    setRegion(null);
+    setSearchMessage('');
+    setStandardView('intake');
+  };
   if (showHome) {
     return (
       <HomePage
         language={language}
-        onPrevention={()=>{setShowHome(false);setStandardView("prevention");}}
+        onPrevention={()=>{setRegion(broward);setShowHome(false);setStandardView("prevention");}}
         onDisaster={()=>{setShowHome(false);setStandardView("disaster");}}
-        onPlan={()=>{setShowHome(false);setStandardView("plan");}}
-        onUserMode={() => { setShowHome(false); setStandardView("intake"); }}
-        onOutreachMode={() => { setShowHome(false); setView("outreach"); }}
+        onPlan={()=>{setRegion(broward);setShowHome(false);setStandardView("plan");}}
+        onUserMode={() => { setShowHome(false); changeRegion(); }}
+        onOutreachMode={() => { setRegion(broward); setShowHome(false); setView("outreach"); }}
       />
     );
   }
 
+  const outside=locationEnabled && searching && region?.id==='broward' && coords && getDistanceMiles(coords,broward)>50;
+  const selectRegion=place=>{
+    setLocationRequest(n=>-Math.abs(n));
+    setRegion(place);
+    setMapMode('services');
+    setNavTarget(null);
+    setStandardView('intake');
+  };
+  const regional=searching && (region?.id!=='broward'||outside);
   const isOutreach = view === "outreach";
 
   const handleNavigateToService = (service, activeResults) => {
@@ -201,6 +224,14 @@ export default function App() {
       <OfflineBanner language={language} />
       {storageError&&<p className="search-notice" role="alert">{U.storageError}</p>}
 
+      {regional ? !region ? <main className="app-main"><div className="scroll-panel">
+        <RegionPicker language={language} choose={selectRegion}/>
+      </div></main> : outside ? <main className="app-main"><RegionBar region={region} language={language} change={changeRegion}/>
+        <div className="scroll-panel"><RegionPicker language={language} choose={selectRegion}/></div></main> :
+        <RegionalSearch region={region} language={language} change={changeRegion} userCoords={locationEnabled?coords:null}
+          userHeading={heading} userAccuracy={accuracy} locationError={locationError}
+          locating={locationEnabled&&!locationError&&!coords} onRequestLocation={requestLocation}/> : <>
+      {searching && region && <RegionBar region={region} language={language} change={changeRegion}/>}
       {!isOutreach && view !== "crisis" && (
         <div className="nav-tabs">
           {[
@@ -276,7 +307,7 @@ export default function App() {
               onRequestLocation={requestLocation}
               locating={locationEnabled && !locationError && !coords}
               locationError={locationError}
-              userCoords={coords}
+              userCoords={locationEnabled?coords:null}
               userHeading={heading}
               userSpeed={speed}
               userAccuracy={accuracy}
@@ -293,6 +324,7 @@ export default function App() {
           </div>
         )}
       </main>
+      </>}
       <PrivacyControls language={language}/>
     </div>
   );

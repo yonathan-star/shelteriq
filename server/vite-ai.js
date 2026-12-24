@@ -11,9 +11,9 @@ export function privateAI(env) {
       process.env.SHELTERIQ_REVIEW_TOKEN = env.SHELTERIQ_REVIEW_TOKEN || '';
       server.middlewares.use(async (req,res,next) => {
         const path=req.url?.split("?")[0];
-        if (!["/api/assist","/api/hub"].includes(path)) return next();
+        if (!["/api/assist","/api/hub","/api/places"].includes(path)) return next();
         try {
-          const { GET, POST }=path === "/api/assist" ? await import("../api/assist.js") : await import("../api/hub.js");
+          const { GET, POST }=path === "/api/places" ? await import("../api/places.js") : path === "/api/assist" ? await import("../api/assist.js") : await import("../api/hub.js");
           let response;
           if (req.method === "GET") response=await GET(new Request(`http://${req.headers.host}${req.url}`,{headers:req.headers}));
           else if (req.method === "POST") {

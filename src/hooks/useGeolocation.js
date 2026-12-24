@@ -4,7 +4,7 @@ const isSupported =
   typeof navigator !== "undefined" && !!navigator.geolocation;
 
 export function useGeolocation(enabled = false, requestId = 0) {
-  const [coords, setCoords] = useState(null);
+  const [position, setPosition] = useState(null);
   const [heading, setHeading] = useState(null);
   const [speed, setSpeed] = useState(null);
   const [accuracy, setAccuracy] = useState(null);
@@ -24,7 +24,7 @@ export function useGeolocation(enabled = false, requestId = 0) {
     };
     const updateFromPosition = (pos) => {
       if (!active) return;
-      setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+      setPosition({ requestId, coords:{ lat: pos.coords.latitude, lng: pos.coords.longitude } });
       setHeading(Number.isFinite(pos.coords.heading) ? pos.coords.heading : null);
       setSpeed(Number.isFinite(pos.coords.speed) ? pos.coords.speed : null);
       setAccuracy(Number.isFinite(pos.coords.accuracy) ? pos.coords.accuracy : null);
@@ -50,5 +50,6 @@ export function useGeolocation(enabled = false, requestId = 0) {
     };
   }, [enabled, requestId]);
 
+  const coords = enabled && position?.requestId === requestId ? position.coords : null;
   return { coords, heading, speed, accuracy, error, loading };
 }

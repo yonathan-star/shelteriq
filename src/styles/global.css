@@ -2655,3 +2655,13 @@ header > div:first-child { min-width: 0; }
 .route-location-action .muted{font-size:12px;line-height:1.4;margin:6px 0;}
 .navigation-active .route-location-action .btn-mode{width:100%;min-height:44px;background:var(--green-800);color:white;}
 .navigation-active .route-location-action .btn-mode:disabled{opacity:.7;}
+
+.region-panel{gap:16px;line-height:1.5;font-size:14px;overflow-wrap:anywhere}
+.region-panel form,.region-panel article{display:grid;gap:10px}
+.region-panel .btn-submit,.region-panel .release-card,.region-panel .intake-heading{margin:0}
+.region-links,.region-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.region-bar{justify-content:space-between;padding:9px 16px;background:var(--green-50);font-size:13px;overflow-wrap:anywhere}
+.region-panel a,.region-bar .btn-reset{color:var(--green-800);text-decoration:underline}
+.region-panel .btn-mode{background:var(--green-50);color:var(--green-800);min-height:42px}
+.region-panel .btn-mode[aria-pressed=true]{background:var(--green-800);color:white}
+.region-panel .btn-mode:disabled{opacity:.55}

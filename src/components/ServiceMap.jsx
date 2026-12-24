@@ -20,12 +20,12 @@ function popup(service, L, onNavigate) {
  const href=directionsUrl(service);if(href){const a=document.createElement('a');a.href=href;a.target='_blank';a.rel='noopener noreferrer';a.textContent=L.directions;node.append(a);}
  return node;
 }
-export function ServiceMap({services:results=[],userCoords,userHeading,userAccuracy,language='en',navTarget,onClearNavTarget,onNavigate,onRequestLocation,locating,locationError}) {
+export function ServiceMap({scoped=false,center,services:results=[],userCoords,userHeading,userAccuracy,language='en',navTarget,onClearNavTarget,onNavigate,onRequestLocation,locating,locationError}) {
  const L=routingCopy(language);
  const container=useRef(null),map=useRef(null),group=useRef(null),location=useRef(null),routeLayer=useRef(null),located=useRef(false);
  const [nearby,setNearby]=useState(false),[mode,setMode]=useState('WALKING'),[retry,setRetry]=useState(0),[follow,setFollow]=useState(false),[stepIndex,setStepIndex]=useState(0);
  const [routeStart,setRouteStart]=useState(null),[routeState,setRouteState]=useState(null);
- const options=(results.length?results:directory).filter(s=>s.publicStatus!=='closed');
+ const options=(scoped||results.length?results:directory).filter(s=>s.publicStatus!=='closed');
  const signature=JSON.stringify(options.map(s=>[s.id,s.name,s.coords,s.address,s.phone,s.hours,s.publicStatus]));
  const destinationKey=navTarget?.coords?`${navTarget.id}:${navTarget.coords.lat}:${navTarget.coords.lng}`:'';
  const routeKey=destinationKey&&routeStart?.key===destinationKey?`${destinationKey}:${mode}:${retry}:${routeStart.coords.lat}:${routeStart.coords.lng}`:'';
@@ -46,20 +46,20 @@ export function ServiceMap({services:results=[],userCoords,userHeading,userAccur
  useEffect(()=>{
   if(!group.current)return;group.current.clearLayers();
   const services=JSON.parse(signature).map(([id,name,coords,address,phone,hours,publicStatus])=>({id,name,coords,address,phone,hours,publicStatus}));
-  for(const s of [...services,...(nearby?safeSpots:[])])if(s.coords){
+  for(const s of [...services,...(!scoped&&nearby?safeSpots:[])])if(s.coords){
    const marker=Leaflet.circleMarker([s.coords.lat,s.coords.lng],{radius:7,color:'#1A7A4A',fillOpacity:.8,weight:2}).bindPopup(popup(s,routingCopy(language),onNavigate),{minWidth:220,maxWidth:280,maxHeight:260}).bindTooltip(s.name);
    marker.on('add',()=>{const element=marker.getElement();if(element){element.setAttribute('tabindex','0');element.setAttribute('role','button');element.setAttribute('aria-label',s.name);element.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();marker.openPopup();}});}});
    marker.addTo(group.current);
   }
- },[signature,nearby,language,onNavigate]);
- useEffect(()=>{if(map.current&&navTarget?.coords){map.current.setView([navTarget.coords.lat,navTarget.coords.lng],14,{animate:false});container.current.closest('.map-workspace-content')?.scrollTo({top:0});}setStepIndex(0);setFollow(false);},[navTarget]);
+ },[signature,nearby,language,onNavigate,scoped]);
+ useEffect(()=>{if(map.current&&center&&!navTarget){const points=JSON.parse(signature).map(s=>s[2]).filter(Boolean).map(p=>[p.lat,p.lng]);if(points.length)map.current.fitBounds(points,{padding:[28,28],maxZoom:15,animate:false});else map.current.setView([center.lat,center.lng],12);}if(map.current&&navTarget?.coords){map.current.setView([navTarget.coords.lat,navTarget.coords.lng],14,{animate:false});container.current.closest('.map-workspace-content')?.scrollTo({top:0});}setStepIndex(0);setFollow(false);},[navTarget,center,signature]);
  useEffect(()=>{
   if(!location.current)return;location.current.clearLayers();
   if(userCoords){
    const marker=Number.isFinite(userHeading)?Leaflet.marker([userCoords.lat,userCoords.lng],{pane:'navigation-location',icon:Leaflet.divIcon({className:'navigation-user-arrow',iconSize:[32,32],iconAnchor:[16,16],html:`<svg viewBox="0 0 32 32" style="transform:rotate(${userHeading}deg)"><path d="M16 3L27 28L16 23L5 28Z" fill="#2563eb" stroke="white" stroke-width="3"/></svg>`})}):Leaflet.circleMarker([userCoords.lat,userCoords.lng],{pane:'navigation-location',color:'white',weight:3,radius:9,fillColor:'#2563eb',fillOpacity:1});
    marker.bindTooltip(routingCopy(language).yourLocation).addTo(location.current);
-   if(follow||(!located.current&&!navTarget)){map.current.setView([userCoords.lat,userCoords.lng],follow?17:13,{animate:false});located.current=true;}}
- },[userCoords,userHeading,language,navTarget,follow]);
+   if(follow||(!scoped&&!located.current&&!navTarget)){map.current.setView([userCoords.lat,userCoords.lng],follow?17:13,{animate:false});located.current=true;}}
+ },[userCoords,userHeading,language,navTarget,follow,scoped]);
  useEffect(()=>{
   if(!destinationKey){setRouteStart(null);return;}
   if(userCoords&&routeStart?.key!==destinationKey)setRouteStart({key:destinationKey,coords:{...userCoords}});
@@ -95,7 +95,7 @@ export function ServiceMap({services:results=[],userCoords,userHeading,userAccur
  return <section className={`hazard-panel polished-map service-map-polish${navTarget?' navigation-active':''}`}>
   {!navTarget&&<><div className="map-title-row"><div><p className="eyebrow">ShelterIQ</p><h2>{L.title}</h2></div></div>
   <p className="muted service-map-note">{L.confirm}</p>
-  <label className="nearby-toggle"><input type="checkbox" checked={nearby} onChange={e=>setNearby(e.target.checked)}/>{L.nearby}</label></>}
+  {!scoped&&<label className="nearby-toggle"><input type="checkbox" checked={nearby} onChange={e=>setNearby(e.target.checked)}/>{L.nearby}</label>}</>}
   <div className="route-map-stage">
    <div className="map-hero"><div ref={container} className="hazard-map" aria-label={L.title}/></div>
    {navTarget&&!route&&<div className="map-turn-banner route-status-banner" role="status"><p>{mode==='TRANSIT'?L.transitNote:!userCoords?locationStatus:current?.error?L.failed:L.loading}</p></div>}

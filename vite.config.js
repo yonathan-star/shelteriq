@@ -16,7 +16,7 @@ export default defineConfig(({ mode }) => {
       manifest: {
         name: "ShelterIQ",
         short_name: "ShelterIQ",
-        description: "Find homeless services in Broward County",
+        description: "Find local shelter and food services",
         theme_color: "#16a34a",
         background_color: "#f9fafb",
         display: "standalone",

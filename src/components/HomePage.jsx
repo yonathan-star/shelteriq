@@ -14,7 +14,7 @@ export function HomePage({ onUserMode, onOutreachMode, onPrevention, onDisaster,
         <div className="home-stat-block">
           <div className="home-stat">
             <span className="home-stat-num">{services.length}</span>
-            <span className="home-stat-label">{U.directory}</span>
+            <span className="home-stat-label">Broward · {U.directory}</span>
           </div>
           <div className="home-stat-divider" />
           <div className="home-stat">
@@ -28,14 +28,14 @@ export function HomePage({ onUserMode, onOutreachMode, onPrevention, onDisaster,
         </p>
 
         <div className="home-ctas">
-          <button className="home-cta-primary" onClick={onPrevention}>{L.prevention}</button>
+          <button className="home-cta-primary" onClick={onPrevention}>{L.prevention} · Broward</button>
           <button className="home-cta-secondary" onClick={onDisaster}>{L.disaster}</button>
           <button className="home-cta-secondary" onClick={onPlan}>{L.plan}</button>
           <button className="home-cta-primary" onClick={onUserMode}>
             {U.find}
           </button>
           <button className="home-cta-secondary" onClick={onOutreachMode}>
-            {U.worker}
+            {U.worker} · Broward
           </button>
         </div>
 
@@ -44,7 +44,7 @@ export function HomePage({ onUserMode, onOutreachMode, onPrevention, onDisaster,
           <a href="tel:911" className="home-emergency-link">{U.emergency}</a>
           <span className="home-emergency-sep">·</span>
           <a href="tel:9545634357" className="home-emergency-link">
-            {U.helpline} 954-563-4357
+            Broward · {U.helpline} 954-563-4357
           </a>
         </div>
         <PrivacyControls language={language}/>
