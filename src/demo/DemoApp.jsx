@@ -58,7 +58,7 @@ function Visitor({ network }) {
 }
 function ShelterEditor({ shelter, network, saved }) {
   const [draft, setDraft] = useState(shelter), [policy, setPolicy] = useState(shelter), [busy, setBusy] = useState(false), [message, setMessage] = useState(''), [error, setError] = useState('');
-  const conflict = shelter.version !== draft.version;
+  const conflict = shelter.version > draft.version;
   const run = async (action, body) => {
     setBusy(true); setError(''); setMessage('');
     try { const result = await demoRequest(action, body); if (action === 'availability') {setDraft(result); setPolicy(result);} setMessage(action === 'availability' ? 'Saved to the shared database. The visitor view will refresh within five seconds while visible.' : 'Submitted for administrator review. Published policies have not changed.'); await saved(); }
