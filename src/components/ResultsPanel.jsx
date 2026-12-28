@@ -79,7 +79,7 @@ export function ResultsPanel({ results, onReset, language, loading = false, need
         </div>
       </div>
 
-      <MemoryBanner onSuggestNext={onSuggestNext} />
+      <MemoryBanner onSuggestNext={onSuggestNext} language={language} />
 
       <div className="results-list">
         {results.map((service, i) => (

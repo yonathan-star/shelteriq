@@ -1,6 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { generateWithFallback } from '../server/ai-request.js';
+import { GoogleGenerativeAI } from '@google/generative-ai';
+import { createFallbackModel, generateWithFallback } from '../server/ai-request.js';
+
+test('the alternate model retains directory instructions and response constraints', () => {
+  const client=new GoogleGenerativeAI('test-only');
+  const primary=client.getGenerativeModel({model:'primary',systemInstruction:'Match only IDs in this fictional test directory.',generationConfig:{responseMimeType:'application/json',maxOutputTokens:100},safetySettings:[]});
+  const alternate=createFallbackModel(client,primary,'alternate');
+  assert.deepEqual(alternate.systemInstruction,primary.systemInstruction);
+  assert.deepEqual(alternate.generationConfig,primary.generationConfig);
+  assert.deepEqual(alternate.safetySettings,primary.safetySettings);
+});
+
+test('a model-unavailable response tries the existing alternate without retrying credentials', async () => {
+  const missing={generateContent:async()=>{throw Object.assign(new Error('model unavailable'),{status:404});}};
+  assert.equal(await generateWithFallback(missing,{generateContent:async()=> 'alternate'},'original'),'alternate');
+});
 
 test('provider overload uses the alternate AI model with the original prompt', async () => {
   const primary = { generateContent: async () => { throw Object.assign(new Error('busy'), { status: 503 }); } };

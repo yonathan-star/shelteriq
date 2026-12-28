@@ -4,7 +4,7 @@ import { reviewedServiceFacts } from './reviewed-service-facts.js';
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { getServices } from "./directory-store.js";
 import { localLookup, localAnswer, validateMatches } from "../src/lib/localLookup.js";
-import { generateWithFallback } from './ai-request.js';
+import { createFallbackModel, generateWithFallback } from './ai-request.js';
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 const MODEL = process.env.GEMINI_MODEL || "gemini-3.6-flash";
@@ -12,9 +12,7 @@ const hasAI = Boolean(process.env.GEMINI_API_KEY && !/your_|placeholder|example|
 async function generate(model, prompt) {
   if(process.env.DATABASE_URL){const cap=Math.max(1,Math.min(10000,Number(process.env.SHELTERIQ_AI_DAILY_REQUESTS)||300));if(!await checkRate('ai-global-daily',cap,86400000))throw new Error('Daily allowance reached');}
   const fallbackName = process.env.GEMINI_FALLBACK_MODEL || 'gemini-3.5-flash-lite';
-  const fallback = fallbackName === MODEL ? null : genAI.getGenerativeModel({
-    model: fallbackName, generationConfig: model.generationConfig,
-  });
+  const fallback = fallbackName === MODEL ? null : createFallbackModel(genAI, model, fallbackName);
   return generateWithFallback(model, fallback, prompt);
 }
 

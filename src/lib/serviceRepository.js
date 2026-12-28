@@ -2,8 +2,8 @@ import { validService } from './storage.js';
 import { localStore as localStorage } from './storage.js';
 import { services } from "../data/services.js";
 import { preventionPrograms } from "../data/prevention.js";
-export async function hub(resource,body){
-  const response=await fetch(`/api/hub?resource=${resource}`,body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{});
+export async function hub(resource,body,{timeoutMs=15000}={}){
+  const response=await fetch(`/api/hub?resource=${resource}`,{...(body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{}),signal:AbortSignal.timeout(timeoutMs)});
   const data=await response.json();if(!response.ok){const error=new Error(data.error||"Request failed");error.status=response.status;throw error;}return data;
 }
 export async function refreshServices(){

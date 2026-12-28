@@ -11,7 +11,7 @@ import { DisasterCenter } from "./components/DisasterCenter";
 import { ProviderReviewQueue } from "./components/ProviderReviewQueue";
 import { refreshServices, logRequest } from "./lib/serviceRepository";
 import { releaseCopy } from "./lib/releaseCopy";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { networkLocation, networkUrl } from './demo/navigation.js';
 import { networkCopy } from './demo/networkCopy.js';
 import { LocateFixed } from 'lucide-react';
@@ -71,6 +71,10 @@ export default function App() {
   const [directoryVersion,setDirectoryVersion]=useState(0);
   useEffect(()=>{let active=true;const refresh=()=>refreshServices().then(()=>{if(active)setDirectoryVersion(v=>v+1);});refresh();const timer=setInterval(refresh,60000);return()=>{active=false;clearInterval(timer);};},[]);
   const [view, setView] = useState(() => loadSavedResults() ? "results" : "intake");
+  const tabsRef = useRef(null);
+  useEffect(() => {
+    tabsRef.current?.querySelector('.nav-tab.active')?.scrollIntoView({block:'nearest', inline:'nearest'});
+  }, [view, language, networkOpen, showHome]);
   const [lastStandardView, setLastStandardView] = useState(() => loadSavedResults() ? "results" : "intake");
   const [results, setResults] = useState(() => loadSavedResults() || []);
   const [navTarget, setNavTarget] = useState(null);
@@ -93,18 +97,22 @@ export default function App() {
   };
 
   const handleSimpleSubmit = async (need, who, area) => {
-    await refreshServices();
-    setSearchMessage("");
-    const matched = filterServices(need, who, area, coords,undefined,language);
-    const meta = { need, who, area };
-    logRequest(need,area,matched.length,language,matched.map(s=>s.id),who);
-    setResults(matched);
-    setIntakeMeta(meta);
-    recordAttempt({ query: `${need} · ${who} · ${area}`, resultsShown: matched });
-    localStorage.setItem("sq_results", JSON.stringify(matched));
-    localStorage.setItem("sq_meta", JSON.stringify(meta));
-    localStorage.removeItem("sq_qa");
-    setStandardView("results");
+    if (loading) return;
+    setLoading(true);
+    try {
+      await refreshServices();
+      setSearchMessage("");
+      const matched = filterServices(need, who, area, coords,undefined,language);
+      const meta = { need, who, area };
+      logRequest(need,area,matched.length,language,matched.map(s=>s.id),who);
+      setResults(matched);
+      setIntakeMeta(meta);
+      recordAttempt({ query: `${need} · ${who} · ${area}`, resultsShown: matched });
+      localStorage.setItem("sq_results", JSON.stringify(matched));
+      localStorage.setItem("sq_meta", JSON.stringify(meta));
+      localStorage.removeItem("sq_qa");
+      setStandardView("results");
+    } finally { setLoading(false); }
   };
 
   const handleComplexSubmit = async (situation) => {
@@ -261,7 +269,7 @@ export default function App() {
           locating={locationEnabled&&!locationError&&!coords} onRequestLocation={requestLocation}/> : <>
       {searching && region && <RegionBar region={region} language={language} change={changeRegion}/>}
       {!isOutreach && view !== "crisis" && (
-        <div className="nav-tabs">
+        <div className="nav-tabs" ref={tabsRef}>
           {[
             { id: "intake", label: U.intake },
             { id: "results", label: U.results },
