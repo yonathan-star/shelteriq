@@ -9,11 +9,14 @@ export function privateAI(env) {
       process.env.SHELTERIQ_LOCAL_REVIEW = "true";
       process.env.DATABASE_URL = env.DATABASE_URL || '';
       process.env.SHELTERIQ_REVIEW_TOKEN = env.SHELTERIQ_REVIEW_TOKEN || '';
+      process.env.HOC_DEMO_DATABASE_URL = env.HOC_DEMO_DATABASE_URL || '';
+      process.env.HOC_DEMO_ADMIN_PASSWORD = env.HOC_DEMO_ADMIN_PASSWORD || '';
+      process.env.HOC_DEMO_DB_PATH = env.HOC_DEMO_DB_PATH || '';
       server.middlewares.use(async (req,res,next) => {
         const path=req.url?.split("?")[0];
-        if (!["/api/assist","/api/hub","/api/places"].includes(path)) return next();
+        if (!["/api/assist","/api/hub","/api/places","/api/demo"].includes(path)) return next();
         try {
-          const { GET, POST }=path === "/api/places" ? await import("../api/places.js") : path === "/api/assist" ? await import("../api/assist.js") : await import("../api/hub.js");
+          const { GET, POST }=path === "/api/demo" ? await import("../api/demo.js") : path === "/api/places" ? await import("../api/places.js") : path === "/api/assist" ? await import("../api/assist.js") : await import("../api/hub.js");
           let response;
           if (req.method === "GET") response=await GET(new Request(`http://${req.headers.host}${req.url}`,{headers:req.headers}));
           else if (req.method === "POST") {

@@ -9,19 +9,23 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "demo": "node scripts/record-demo.mjs",
-    "test": "node --test scripts/test-functional.mjs scripts/test-private-ai.mjs scripts/test-release.mjs scripts/test-map-links.mjs scripts/test-ai-request.mjs scripts/test-audit-fixes.mjs scripts/test-routing.mjs scripts/test-turn-progress.mjs scripts/test-regions.mjs"
+    "test": "node --test scripts/test-functional.mjs scripts/test-private-ai.mjs scripts/test-release.mjs scripts/test-map-links.mjs scripts/test-ai-request.mjs scripts/test-audit-fixes.mjs scripts/test-routing.mjs scripts/test-turn-progress.mjs scripts/test-regions.mjs scripts/test-demo.mjs && npm run test:demo-postgres",
+    "demo:setup": "node --env-file-if-exists=.env.local scripts/setup-demo.mjs",
+    "test:demo-postgres": "node --experimental-test-module-mocks --test scripts/test-demo-postgres.mjs"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",
     "@neondatabase/serverless": "^1.2.0",
     "@rapideditor/country-coder": "^6.0.0",
     "@react-google-maps/api": "^2.20.8",
+    "bcryptjs": "^3.0.3",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.16.0",
     "react": "^19.2.6",
     "react-dom": "^19.2.6"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "@eslint/js": "^10.0.1",
     "@tailwindcss/postcss": "^4.3.0",
     "@types/react": "^19.2.14",

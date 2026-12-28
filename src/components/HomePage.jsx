@@ -28,6 +28,7 @@ export function HomePage({ onUserMode, onOutreachMode, onPrevention, onDisaster,
         </p>
 
         <div className="home-ctas">
+          {import.meta.env.VITE_HOC_DEMO_URL && <a className="home-cta-secondary" href={import.meta.env.VITE_HOC_DEMO_URL}>House of Code · fictional demo network</a>}
           <button className="home-cta-primary" onClick={onPrevention}>{L.prevention} · Broward</button>
           <button className="home-cta-secondary" onClick={onDisaster}>{L.disaster}</button>
           <button className="home-cta-secondary" onClick={onPlan}>{L.plan}</button>
