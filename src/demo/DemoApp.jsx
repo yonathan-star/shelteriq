@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { HouseHeart, ShieldCheck, RefreshCw, ArrowUpRight, MapPinned, Clock, CircleCheck, TriangleAlert } from 'lucide-react';
+import { HouseHeart, ShieldCheck, RefreshCw, Clock, CircleCheck } from 'lucide-react';
 import { demoRequest } from './api.js';
-import { availability, rankShelters, groups, serviceTypes, DEMO_FRESH_MS } from './model.js';
-import { ServiceMap } from '../components/ServiceMap.jsx';
+import { availability, rankShelters, groups, serviceTypes } from './model.js';
+import NetworkVisitor from './NetworkVisitor.jsx';
+import { networkCopy } from './networkCopy.js';
 import './demo.css';
 
 const labels = { adults: 'One adult', families: 'Family with children', veterans: 'Veteran', youth: 'Youth', shelter: 'Shelter', food: 'Food', mental_health: 'Mental health' };
@@ -36,25 +37,6 @@ function useNetwork() {
 function Status({ shelter, network }) {
   const state = availability(shelter, network.now, network.connected);
   return <span className={'hoc-status hoc-' + state}>{state === 'available' ? <CircleCheck size={14}/> : state === 'full' ? <HouseHeart size={14}/> : <Clock size={14}/>}{state === 'available' ? 'Staff-reported openings' : state === 'full' ? 'Staff reported full / admissions closed' : 'Availability unconfirmed'}</span>;
-}
-function Visitor({ network }) {
-  const [group, setGroup] = useState('adults'), [service, setService] = useState('shelter'), [walkin, setWalkin] = useState(true), [showMap, setShowMap] = useState(false), [target, setTarget] = useState(null);
-  const filters = { group, service, walkin };
-  const shelters = rankShelters(network.data?.shelters || [], filters, network.now, network.connected);
-  const selected = target && network.data?.shelters.find(s => s.id === target.id);
-  const selectedUnavailable = selected && (availability(selected, network.now, network.connected) !== 'available' || !shelters.some(s => s.id === selected.id));
-  const activeCount = shelters.filter(s => availability(s, network.now, network.connected) === 'available').length;
-  return <>
-    <section className="hoc-hero"><p className="hoc-eyebrow">HOUSE OF CODE · WORKING DEMONSTRATION</p><h1>A better next step.<br/><span>Before the trip.</span></h1><p>Watch staff updates change the options on another device. Every shelter and location in this network is fictional.</p><div className="hoc-metrics"><div><strong>{network.data?.shelters.length ?? '—'}</strong><span>fictional shelters</span></div><div><strong>{activeCount}</strong><span>matching places with openings</span></div><div><strong>5 sec</strong><span>refresh while this page is visible</span></div></div></section>
-    <section className="hoc-filters" aria-label="Find a fictional shelter"><label>Who needs help?<select value={group} onChange={e => setGroup(e.target.value)}>{groups.map(g => <option key={g} value={g}>{labels[g]}</option>)}</select></label><label>Service<select value={service} onChange={e => setService(e.target.value)}>{serviceTypes.map(s => <option key={s} value={s}>{labels[s]}</option>)}</select></label><label className="hoc-check"><input type="checkbox" checked={walkin} onChange={e => setWalkin(e.target.checked)}/> Walk-ins only</label></section>
-    <div className="hoc-section-head"><div><h2>Your matching options</h2><p>Eligibility first, then freshness, openings, walk-in access, and distance.</p></div><button onClick={() => setShowMap(v => !v)} className="hoc-button secondary"><MapPinned size={16}/>{showMap ? 'Hide map' : 'Show map'}</button></div>
-    {selectedUnavailable && <div className="hoc-notice" role="status"><TriangleAlert size={20}/><div><strong>Your selected shelter changed.</strong><p>{selected.name} is full, unconfirmed, or no longer matches these filters. Review the options below; your destination has not been changed automatically.</p><button className="hoc-text-button" onClick={() => setTarget(null)}>Clear selected destination</button></div></div>}
-    {showMap && <div className="hoc-map"><p className="hoc-map-warning">Fictional shelter locations · do not travel to these pins. Distances below use a fixed demo starting point.</p><ServiceMap scoped selectionOnly center={{lat:26.14,lng:-80.15}} services={shelters.map(s => ({...s, publicStatus: 'unknown', name: s.name + ' · ' + (availability(s, network.now, network.connected) === 'available' ? `${s.availableBeds} reported beds` : availability(s, network.now, network.connected)) }))} language="en" navTarget={null} onNavigate={setTarget} getMarkerStyle={s => ({color: availability(s, network.now, network.connected) === 'available' ? '#1a7a4a' : availability(s, network.now, network.connected) === 'full' ? '#a63d3d' : '#a87812'})}/></div>}
-    <div className="hoc-results" aria-live="polite" aria-atomic="false">{shelters.map((s, i) => {
-      const state = availability(s, network.now, network.connected);
-      return <article key={s.id} className={'hoc-card ' + (selected?.id === s.id ? 'selected' : '')} data-shelter={s.id}><div className="hoc-card-top"><span className="hoc-rank">{String(i + 1).padStart(2, '0')}</span><Status shelter={s} network={network}/></div><h3>{s.name}</h3><div className="hoc-bed-count"><strong>{state === 'unconfirmed' || !s.admissionsOpen ? '—' : s.availableBeds}</strong><span>{state === 'unconfirmed' ? 'No current confirmed count' : !s.admissionsOpen ? 'Admissions closed' : `of ${s.capacity} beds reported open`}</span></div><p>{s.walkin ? 'Walk-ins accepted' : 'Referral / appointment required'} · {s.distance.toFixed(1)} demo miles</p><p>{s.hours}</p><div className="hoc-tags">{s.groups.map(g => <span key={g}>{labels[g]}</span>)}</div><p className="hoc-source">{s.confirmedAt ? 'Last staff confirmation: ' + new Date(s.confirmedAt).toLocaleTimeString() : 'No staff confirmation yet'}. Reports expire after 10 minutes.</p><button className="hoc-button secondary" onClick={() => {setTarget(s); setShowMap(true);}}>Select / show on map</button><p className="hoc-call-note">Call to confirm intake and availability. A search does not reserve a bed.</p></article>;
-    })}</div>{!shelters.length && network.data && <p className="hoc-empty">No fictional shelters match these filters. Change the household, service, or walk-in setting.</p>}
-  </>;
 }
 function ShelterEditor({ shelter, network, saved }) {
   const [draft, setDraft] = useState(shelter), [policy, setPolicy] = useState(shelter), [busy, setBusy] = useState(false), [message, setMessage] = useState(''), [error, setError] = useState('');
@@ -93,7 +75,20 @@ function Staff({ network }) {
     <section className="hoc-editor"><div className="hoc-section-head"><h2>Update history</h2><button className="hoc-text-button" onClick={refreshHistory}>Refresh history</button></div><p>Provider accounts can view only their shelter’s changes.</p>{!history.length && <p>No changes recorded yet.</p>}{history.slice(0,20).map(h => <article className="hoc-history" key={h.id}><strong>{h.shelter_id} · {h.action}</strong><p>{h.actor} · {new Date(h.created_at).toLocaleString()}</p>{h.record.before && <p>Available beds: {h.record.before.availableBeds ?? 'unconfirmed'} → {h.record.after.availableBeds ?? 'unconfirmed'} · version {h.record.after.version}</p>}</article>)}{error && <p className="hoc-error" role="alert">{error}</p>}</section>
   </>;
 }
-export default function DemoApp() {
-  const network = useNetwork(), staffView = new URLSearchParams(window.location.search).get('view') === 'staff';
-  return <div className="hoc-app"><div className="hoc-demo-banner">DEMO NETWORK · ALL SHELTERS, BED COUNTS & LOCATIONS ARE FICTIONAL</div><header className="hoc-header"><a className="hoc-brand" href={window.location.pathname}><HouseHeart size={25}/>Shelter<span>IQ</span></a><nav><a aria-current={!staffView ? 'page' : undefined} href={window.location.pathname}>Find a shelter</a><a aria-current={staffView ? 'page' : undefined} href={window.location.pathname + '?view=staff'}>Staff dashboard <ArrowUpRight size={14}/></a></nav></header><main className="hoc-main"><div className="hoc-connection"><span className={network.connected ? 'online' : ''}/>{network.connected ? 'Connected · refreshing every five seconds' : 'Unconfirmed · connecting or offline'}<button aria-label="Refresh demo network" onClick={() => network.refresh()}><RefreshCw size={14}/></button></div>{network.error && <p className="hoc-error" role="alert">{network.error}</p>}{!network.data && <p role="status">{network.error ? 'The network could not load. The public ShelterIQ directory is separate and unchanged.' : 'Loading the fictional network…'}</p>}{staffView ? <Staff network={network}/> : <Visitor network={network}/>}</main><footer className="hoc-footer"><strong>Fictional data. Real shared updates.</strong><p>Visitor filters stay in your browser. Provider changes are recorded in the isolated demo database. Openings are reports, not reservations; stale and offline reports are unconfirmed.</p><p>Freshness window: {DEMO_FRESH_MS / 60000} minutes · shelter distances use a fixed demo origin.</p><a href="https://shelteriq-five.vercel.app/">Open the public ShelterIQ app</a></footer></div>;
+export default function NetworkWorkspace({ language = 'en', view = 'intake', onViewChange }) {
+  const network = useNetwork(), L = networkCopy(language);
+  const [filters, setFilters] = useState({ group:'adults', service:'shelter', walkin:true });
+  const [selectedId, setSelectedId] = useState(null);
+  const shelters = rankShelters(network.data?.shelters || [], filters, network.now, network.connected);
+  return <section className="network-workspace" aria-label={L.banner}>
+    <div className="hoc-demo-banner">{L.banner}</div>
+    <nav className="nav-tabs" aria-label={L.banner}>{Object.entries(L.tabs).map(([id, label]) => <button key={id} className={'nav-tab ' + (view === id ? 'active' : '')} aria-current={view === id ? 'page' : undefined} onClick={() => onViewChange(id)}>{label}</button>)}</nav>
+    <main className="app-main"><div className="scroll-panel hoc-panel" key={view}>
+      <div className="hoc-connection"><span className={network.connected ? 'online' : ''}/><span>{network.connected ? L.connected : L.disconnected}</span><button aria-label={L.refresh} onClick={() => network.refresh()}><RefreshCw size={15}/></button></div>
+      {network.error && <p className="hoc-error" role="alert">{L.failed}</p>}
+      {!network.data && !network.error && <p className="hoc-loading" role="status">{L.loading}</p>}
+      {view === 'staff' ? <div className="hoc-staff">{language !== 'en' && <p className="hoc-source">{L.staffEnglish}</p>}<Staff network={network}/></div> : <NetworkVisitor network={network} language={language} view={view} onViewChange={onViewChange} filters={filters} setFilters={setFilters} shelters={shelters} selectedId={selectedId} setSelectedId={setSelectedId}/>}
+      <p className="hoc-privacy">{L.privacy}</p>
+    </div></main>
+  </section>;
 }

@@ -11,16 +11,16 @@ import { trackTurn } from '../lib/turnProgress.js';
 import { getDistanceMiles } from '../lib/geo.js';
 
 const modes = [['WALKING','walk'],['BICYCLING','bike'],['DRIVING','drive'],['TRANSIT','transit']];
-function popup(service, L, onNavigate, selectionOnly) {
+function popup(service, L, onNavigate, selectionOnly, selectionLabel) {
  const node = document.createElement('div');
  const title = document.createElement('strong'); title.textContent = service.name; node.append(title);
  const text = document.createElement('p'); text.textContent = `${service.address || ''}\n${service.hours || ''}\n${L.confirm}`; node.append(text);
  if (phoneUrl(service.phone)) {const a=document.createElement('a');a.href=phoneUrl(service.phone);a.textContent=`${L.call}: ${service.phone}`;node.append(a,document.createElement('br'));}
- if(onNavigate){const button=document.createElement('button');button.className='btn-mode';button.textContent=selectionOnly ? "Select fictional shelter" : L.navigate;button.onclick=()=>onNavigate(service);node.append(button,document.createElement('br'));}
+ if(onNavigate){const button=document.createElement('button');button.className='btn-mode';button.textContent=selectionOnly ? selectionLabel || "Select fictional shelter" : L.navigate;button.onclick=()=>onNavigate(service);node.append(button,document.createElement('br'));}
  const href=selectionOnly ? null : directionsUrl(service);if(href){const a=document.createElement('a');a.href=href;a.target='_blank';a.rel='noopener noreferrer';a.textContent=L.directions;node.append(a);}
  return node;
 }
-export function ServiceMap({scoped=false,center,services:results=[],userCoords,userHeading,userAccuracy,language='en',navTarget,onClearNavTarget,onNavigate,onRequestLocation,locating,locationError,getMarkerStyle,selectionOnly=false}) {
+export function ServiceMap({scoped=false,center,services:results=[],userCoords,userHeading,userAccuracy,language='en',navTarget,onClearNavTarget,onNavigate,onRequestLocation,locating,locationError,getMarkerStyle,selectionOnly=false,selectionLabel}) {
  const L=routingCopy(language);
  const container=useRef(null),map=useRef(null),group=useRef(null),location=useRef(null),routeLayer=useRef(null),located=useRef(false);
  const [nearby,setNearby]=useState(false),[mode,setMode]=useState('WALKING'),[retry,setRetry]=useState(0),[follow,setFollow]=useState(false),[stepIndex,setStepIndex]=useState(0);
@@ -47,11 +47,11 @@ export function ServiceMap({scoped=false,center,services:results=[],userCoords,u
   if(!group.current)return;group.current.clearLayers();
   const services=JSON.parse(signature).map(([id,name,coords,address,phone,hours,publicStatus,markerStyle])=>({id,name,coords,address,phone,hours,publicStatus,markerStyle}));
   for(const s of [...services,...(!scoped&&nearby?safeSpots:[])])if(s.coords){
-   const marker=Leaflet.circleMarker([s.coords.lat,s.coords.lng],{radius:7,color:'#1A7A4A',fillOpacity:.8,weight:2,...s.markerStyle}).bindPopup(popup(s,routingCopy(language),onNavigate,selectionOnly),{minWidth:220,maxWidth:280,maxHeight:260}).bindTooltip(s.name);
+   const marker=Leaflet.circleMarker([s.coords.lat,s.coords.lng],{radius:7,color:'#1A7A4A',fillOpacity:.8,weight:2,...s.markerStyle}).bindPopup(popup(s,routingCopy(language),onNavigate,selectionOnly,selectionLabel),{minWidth:220,maxWidth:280,maxHeight:260}).bindTooltip(s.name);
    marker.on('add',()=>{const element=marker.getElement();if(element){element.setAttribute('tabindex','0');element.setAttribute('role','button');element.setAttribute('aria-label',s.name);element.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();marker.openPopup();}});}});
    marker.addTo(group.current);
   }
- },[signature,nearby,language,onNavigate,scoped,selectionOnly]);
+ },[signature,nearby,language,onNavigate,scoped,selectionOnly,selectionLabel]);
  useEffect(()=>{if(map.current&&center&&!navTarget){const points=JSON.parse(signature).map(s=>s[2]).filter(Boolean).map(p=>[p.lat,p.lng]);if(points.length)map.current.fitBounds(points,{padding:[28,28],maxZoom:15,animate:false});else map.current.setView([center.lat,center.lng],12);}if(map.current&&navTarget?.coords){map.current.setView([navTarget.coords.lat,navTarget.coords.lng],14,{animate:false});container.current.closest('.map-workspace-content')?.scrollTo({top:0});}setStepIndex(0);setFollow(false);},[navTarget,center,signature]);
  useEffect(()=>{
   if(!location.current)return;location.current.clearLayers();
@@ -123,6 +123,6 @@ export function ServiceMap({scoped=false,center,services:results=[],userCoords,u
   </section>}
   <p className="route-attribution"><a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener noreferrer">{L.source}</a> · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener noreferrer">{L.fix}</a></p>
   <div className="section-bar"><h3>{L.places}</h3><span className="count-pill">{options.length}</span></div>
-  {options.map(s=><details className="release-card service-map-card" key={s.id}><summary>{s.name}</summary><p>{s.address}</p>{phoneUrl(s.phone)&&<a href={phoneUrl(s.phone)}>{L.call}: {s.phone}</a>}{s.coords&&onNavigate&&<p><button className="btn-mode" onClick={()=>onNavigate(s)}>{L.navigate}</button></p>}{directionsUrl(s)&&<p><a href={directionsUrl(s)} target="_blank" rel="noopener noreferrer">{L.directions}</a></p>}</details>)}
+  {!selectionOnly&&options.map(s=><details className="release-card service-map-card" key={s.id}><summary>{s.name}</summary><p>{s.address}</p>{phoneUrl(s.phone)&&<a href={phoneUrl(s.phone)}>{L.call}: {s.phone}</a>}{s.coords&&onNavigate&&<p><button className="btn-mode" onClick={()=>onNavigate(s)}>{L.navigate}</button></p>}{directionsUrl(s)&&<p><a href={directionsUrl(s)} target="_blank" rel="noopener noreferrer">{L.directions}</a></p>}</details>)}
  </section>;
 }

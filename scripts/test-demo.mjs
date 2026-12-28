@@ -6,6 +6,7 @@ delete process.env.HOC_DEMO_DATABASE_URL;
 delete process.env.VERCEL;
 import { seedShelters, demoPassword } from '../server/demo/seed.js';
 import { availability, eligible, rankShelters, validateAvailability, DEMO_FRESH_MS } from '../src/demo/model.js';
+import { networkLocation, networkUrl } from '../src/demo/navigation.js';
 const store = await import('../server/demo/store.js');
 const api = await import('../api/demo.js');
 const filters = { group:'adults', service:'shelter', walkin:true };
@@ -16,6 +17,17 @@ const account = async id => {
   assert.equal(result.status,200); return result.headers.get('set-cookie').split(';')[0];
 };
 let sunrise, harbor, admin;
+test('the fictional network has same-site deep links and never captures real app URLs',()=>{
+  for(const pathname of ['/', '/demographic', '/api/demo']) assert.equal(networkLocation({pathname,search:'?view=staff'}),null);
+  assert.deepEqual(networkLocation({pathname:'/demo',search:''}),{view:'intake'});
+  for(const view of ['intake','results','map','staff']) {
+    const url=new URL(networkUrl(view),'https://shelteriq-five.vercel.app');
+    assert.equal(url.origin,'https://shelteriq-five.vercel.app');
+    assert.deepEqual(networkLocation(url),{view});
+  }
+  assert.deepEqual(networkLocation({pathname:'/demo/',search:'?view=https://example.com'}),{view:'intake'});
+  assert.equal(networkUrl('https://example.com'),'/demo');
+});
 test('seed is exactly ten fictional shelters, with eligibility applied before ranking',()=>{
   const list=seedShelters();assert.equal(list.length,10);
   const matches=rankShelters(list,filters,Date.now());

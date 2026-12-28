@@ -2,7 +2,8 @@ import { uiCopy } from '../lib/uiCopy.js';
 import { PrivacyControls } from './PrivacyControls.jsx';
 import { releaseCopy } from "../lib/releaseCopy.js";
 import { services } from "../data/services.js";
-export function HomePage({ onUserMode, onOutreachMode, onPrevention, onDisaster, onPlan, language="en" }) {
+import { networkCopy } from '../demo/networkCopy.js';
+export function HomePage({ onUserMode, onOutreachMode, onPrevention, onDisaster, onPlan, onNetwork, language="en" }) {
   const L=releaseCopy(language),U=uiCopy(language);
   return (
     <div className="home-page">
@@ -28,7 +29,6 @@ export function HomePage({ onUserMode, onOutreachMode, onPrevention, onDisaster,
         </p>
 
         <div className="home-ctas">
-          {import.meta.env.VITE_HOC_DEMO_URL && <a className="home-cta-secondary" href={import.meta.env.VITE_HOC_DEMO_URL}>House of Code · fictional demo network</a>}
           <button className="home-cta-primary" onClick={onPrevention}>{L.prevention} · Broward</button>
           <button className="home-cta-secondary" onClick={onDisaster}>{L.disaster}</button>
           <button className="home-cta-secondary" onClick={onPlan}>{L.plan}</button>
@@ -38,6 +38,7 @@ export function HomePage({ onUserMode, onOutreachMode, onPrevention, onDisaster,
           <button className="home-cta-secondary" onClick={onOutreachMode}>
             {U.worker} · Broward
           </button>
+          <button className="home-cta-secondary" onClick={onNetwork}>{networkCopy(language).entry}</button>
         </div>
 
         <div className="home-emergency">

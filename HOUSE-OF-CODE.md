@@ -1,42 +1,45 @@
-# House of Code: fictional provider network
+# House of Code: ShelterIQ's built-in simulated shelter network
 
-The demo adds real authenticated staff updates and shared persistence around **ten fictional shelters**. It does not modify the public Broward directory, its review tools, AI, routing, plans, or regional search.
+The network is part of the original ShelterIQ app, at **https://shelteriq-five.vercel.app/**. Choose **Explore the shelter network · demo** on the home screen. Search, Results, Map and Staff use ShelterIQ's existing app shell and theme. The Home logo or Exit demo returns to the original home screen. Direct links `/demo`, `/demo?view=results`, `/demo?view=map` and `/demo?view=staff` open the same app. Browser Back and Forward work between these sections.
+
+## Database and hosting
+
+Keep the existing Neon **shelteriq-house-of-code** database and all ten fictional shelter records. A separate database is intentional; a separate public website is not needed. Existing real directory, AI, navigation, housing plans, disaster tools and outreach behavior are preserved. Fictional matching never calls real intake logging, AI, visit check-ins or personal-plan storage.
+
+On the **original ShelterIQ Vercel project**, add `HOC_DEMO_DATABASE_URL` pointing to that existing demo database, and `HOC_DEMO_ADMIN_PASSWORD` with the existing private administrator password. Preserve every existing project setting, including the real `DATABASE_URL`. Do not put either demo secret into a `VITE_` setting or source code. Redeploy the original project after adding settings. No `VITE_HOC_DEMO_ONLY` or `VITE_HOC_DEMO_URL` setting is used anymore.
+
+The API stays same-origin at `/api/demo`. It uses only `HOC_DEMO_DATABASE_URL` and refuses the real directory database; missing demo configuration fails closed. Nothing migrates or reseeds the real database. Re-running `npm run demo:setup` against the demo settings is idempotent: it adds missing demo records and updates the private administrator password without resetting existing counts or history. Existing demo data can be reused without another setup run.
+
+The former standalone demo deployment is not required for the integrated app. Do not delete it until the original project's database connection and deployment have been verified.
 
 ## Run locally
 
-Use Node 24 or newer. Run `npm ci`. In the ignored `.env.local`, set `HOC_DEMO_ADMIN_PASSWORD` to a private password of at least 12 characters. Run `npm run demo:setup`, then `npm run dev`. Visit `/demo` for the visitor and `/demo?view=staff` for staff. Local data persists in `.data/house-of-code.sqlite`, separate from `.data/directory.sqlite`.
+Use Node 24 or newer and run `npm ci`. Put the existing demo connection and administrator password in ignored `.env.local`, then run `npm run dev`. For a new local-only database, omit the Neon connection, set a private administrator password of at least 12 characters, and run `npm run demo:setup`. Local demo data persists in `.data/house-of-code.sqlite`, separate from `.data/directory.sqlite`.
 
-Fictional provider accounts follow `<shelter-id>@demo.shelteriq.test` (for example `sunrise@demo.shelteriq.test` and `harbor@demo.shelteriq.test`). The public demonstration password is `ShelterDemo!2027`. Each account is restricted to its own shelter, even when a request is changed outside the interface. These credentials are intentionally public and must never be reused for real provider accounts or real information. The private administrator account is `admin@demo.shelteriq.test`; its password is the server setting above. Sessions expire after one hour; signing out revokes the session.
+## Accounts
 
-## Deploy the isolated version
+Fictional provider emails are `<shelter-id>@demo.shelteriq.test`, for example `sunrise@demo.shelteriq.test` or `harbor@demo.shelteriq.test`. Their intentionally public demonstration password is `ShelterDemo!2027`. Each provider can access only its assigned shelter, including when a caller changes request parameters outside the interface. These accounts must never be used for real shelter information.
 
-1. Create an empty database or schema-only Neon branch dedicated to fictional demo data. Use a different database/branch from production; the server rejects a connection to the same host and database as `DATABASE_URL`.
-2. Create a separate Vercel project. Import this repository's `main` when repository-owner access is available, or upload a ZIP created with `git archive --format=zip HEAD` through Vercel Drop. The ZIP contains the committed source without ignored local settings, database files, or dependencies. Configure `HOC_DEMO_DATABASE_URL` and `HOC_DEMO_ADMIN_PASSWORD` only on that demo project. Set `VITE_HOC_DEMO_ONLY=true` so its root page opens the demo. Do not copy real directory data or credentials into the demo database.
-3. With those demo settings available locally, run `npm run demo:setup` once against that database. This creates the `hoc_demo` tables, seeds missing fictional records, and creates/updates the private administrator password. Re-running setup preserves existing shelter counts and history.
-4. Deploy and test visitor and staff screens on separate devices. The hosted endpoint fails closed if demo storage is missing; it never falls back to the real `DATABASE_URL` or temporary serverless SQLite.
-5. Optionally set `VITE_HOC_DEMO_URL` on the public project to the verified dedicated demo address. Only then does the existing home page show a link to it. `/demo` is also a reserved route for local verification, but no demo entry is advertised on the public home page by default.
+The administrator email is `admin@demo.shelteriq.test`; use the existing private server password. Sessions expire after one hour, and signing out revokes the session. Staff tools are in English; the visitor search, results, map notices and network navigation support the app's English, Spanish and Haitian Creole choices.
 
-A Drop deployment is a snapshot of the uploaded commit. Future pushes to `main` do not update it automatically. Upload a fresh committed archive to the same demo project for each release, or have the repository owner connect the Git integration. Redeploy after changing environment settings. Keep the real public app's existing Git deployment separate.
+## Two-device walkthrough
 
-Do not run database migration scripts or configure the production connection while testing this feature. The demonstration keeps its own shelters, staff assignments, sessions, policy proposals, rate limits, and audit history.
-
-## Two-device presentation
-
-1. Open the visitor page on the phone. Leave **One adult / Shelter / Walk-ins only** selected. Sunrise starts with **23 of 100**, followed by Harbor with **4 of 80**. Distances and locations are fictional demonstration values; do not travel to the pins.
-2. On the laptop, sign in as Sunrise staff. Set **Available beds** to **0**, keep **Admissions open** selected, and save. The phone polls every five seconds while visible and refreshes when it comes back into view. Harbor moves above Sunrise, and map labels/colors update.
-3. Set Sunrise back to **23** and save. It returns to the top. Refresh both devices to demonstrate persistence.
-4. Switch to the administrator account and choose **Show expired Sunrise report**. Its numerical count is hidden and its status becomes **Availability unconfirmed**. Reconfirm from Sunrise staff to restore freshness.
-5. Provider hours, services, eligibility and walk-in edits enter the administrator policy queue. They do not change published information until approved. Conflicting record versions require refresh and resubmission.
-6. To repeat, sign in as administrator, check the reset confirmation, and choose **Reset demo network**. This restores all ten starting records with higher versions, cancels pending proposals, and retains an audit event. Provider accounts cannot reset or expire the network.
+1. On a phone, open the original ShelterIQ home page, enter the demo network, and search for **One adult / Shelter / Walk-ins only**. After an administrator reset, Sunrise has **23 of 100** beds and Harbor has **4 of 80**. All records, distances and coordinates are fictional.
+2. On a laptop, open Staff in the same app and sign in as Sunrise staff. Change availability to **0**, keep admissions open, and save. Within five seconds while the phone page is visible, Harbor moves above Sunrise. The map's marker colors and counts update too.
+3. Restore Sunrise to **23** and save. It returns to the top. Reload to demonstrate shared persistence. A shelter selection is retained until the visitor changes it; a full or unconfirmed selection produces a warning instead of silently redirecting the visitor.
+4. Sign in as administrator and use **Show expired Sunrise report**. The count is hidden and status becomes **Availability unconfirmed**. Reconfirm from the provider dashboard to restore freshness.
+5. Provider changes to hours, walk-in rules, services and eligibility enter the administrator review queue. They do not alter published information until approved. Version checks protect against overwriting another person's update. Staff history shows timestamped changes for the assigned shelter.
+6. To repeat the presentation, sign in as administrator, check the reset confirmation and choose **Reset demo network**. This restores the starting fictional records, cancels pending proposals, increments record versions and retains audit history. Providers cannot reset or expire the network.
+7. Choose **Exit demo** or the **ShelterIQ** logo to return to the original home page. All the original public services remain reachable there.
 
 ## Data and refresh behavior
 
-Eligibility and selected service are checked first. Sorting uses fresh reported openings, then unconfirmed availability, then full/closed admissions, with walk-in access and fixed demo distance as tie breakers. Positive counts are staff reports, not reservations or guaranteed placement; family matching does not certify that a family-sized unit is available. Reports expire after ten minutes. Failed refreshes and offline data are marked unconfirmed; reconnecting attempts a fresh read. API responses use `no-store`. No visitor search text, names, identification or location is collected by the demo.
+Eligibility and selected service are checked before ranking. Sorting puts fresh reported openings first, then unconfirmed availability, then full/closed admissions, with walk-in access and fixed demo distance as tie breakers. Reports are not reservations or guaranteed placement. A family match does not certify a family-sized unit.
 
-Existing map rendering is reused with an optional marker-style hook. The demo does not request visitor location or calculate a route. Choosing a shelter only selects its fictional map pin; an update never silently changes the visitor's chosen shelter. Browser cache contains only the public fictional snapshot under `sq_hoc_snapshot`.
+Reports expire after ten minutes. Visible pages poll every five seconds and refresh when they become visible again. Failed requests and offline snapshots are unconfirmed. Only public fictional records are cached under `sq_hoc_snapshot`; visitor filters stay in component memory and no names, identification, search text or GPS location are sent. Responses are `no-store`.
 
-## Checks
+The existing map component is reused in selection-only mode. Fictional pins have no directions links or route requests. Real directory maps retain their existing navigation. Fictional markers use green for openings, red for full and amber for unconfirmed, with text labels as well.
 
-`npm test` includes the original regression suite plus demo eligibility/ranking, expiration, access controls, count validation, simultaneous updates, policy review, reset, logout, request validation and isolation checks. `npm run lint` and `npm run build` must also pass. Production readiness additionally requires verifying the dedicated Postgres deployment and the two-device flow; local SQLite tests alone are not a cloud deployment check.
+## Verification
 
-`npm run test:demo-postgres` is included in `npm test`. It runs the actual PostgreSQL schema, transactional writes, conflict protection, policy decisions, and resets against an isolated PGlite PostgreSQL engine. This checks SQL behavior, not the hosted Neon connection.
+Run `npm test`, `npm run lint` and `npm run build`. Tests include the original regression suite, same-site routing boundaries, eligibility/ranking, freshness, authentication/ownership, count bounds, concurrent updates, policy review, reset, logout and database isolation. The included PostgreSQL suite runs the actual schema and SQL against an isolated PGlite instance. Also verify the hosted original website and two-device workflow after configuring its demo environment; local checks alone do not establish a working production connection.

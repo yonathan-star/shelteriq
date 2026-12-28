@@ -11,7 +11,9 @@ import { DisasterCenter } from "./components/DisasterCenter";
 import { ProviderReviewQueue } from "./components/ProviderReviewQueue";
 import { refreshServices, logRequest } from "./lib/serviceRepository";
 import { releaseCopy } from "./lib/releaseCopy";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { networkLocation, networkUrl } from './demo/navigation.js';
+import { networkCopy } from './demo/networkCopy.js';
 import { LocateFixed } from 'lucide-react';
 import { IntakeForm } from "./components/IntakeForm";
 import { ResultsPanel } from "./components/ResultsPanel";
@@ -26,6 +28,8 @@ import { runComplexIntake } from "./lib/gemini";
 import { recordAttempt, resetMemory, getMemorySummary } from "./lib/triageMemory";
 import { useGeolocation } from "./hooks/useGeolocation";
 
+const NetworkWorkspace = lazy(() => import('./demo/DemoApp.jsx'));
+
 // Remove old ChatInterface session storage key — can cause Gemini history errors
 sessionStorage.removeItem("shelteriq_greeting");
 
@@ -34,8 +38,30 @@ function loadSavedResults() {
 }
 
 export default function App() {
+  const [networkOpen, setNetworkOpen] = useState(() => Boolean(networkLocation(window.location)));
+  const [networkView, setNetworkView] = useState(() => networkLocation(window.location)?.view || 'intake');
   const [region,setRegion]=useState(null);
-  const [showHome, setShowHome] = useState(true);
+  const [showHome, setShowHome] = useState(() => !networkLocation(window.location));
+  useEffect(() => {
+    const syncNetwork = () => {
+      const entry = networkLocation(window.location);
+      setNetworkOpen(Boolean(entry));
+      setNetworkView(entry?.view || 'intake');
+      setShowHome(!entry);
+    };
+    window.addEventListener('popstate', syncNetwork);
+    return () => window.removeEventListener('popstate', syncNetwork);
+  }, []);
+  const changeNetworkView = next => {
+    if (window.location.pathname + window.location.search !== networkUrl(next)) window.history.pushState({}, '', networkUrl(next));
+    setNetworkView(next);
+  };
+  const openNetwork = () => { changeNetworkView('intake'); setNetworkOpen(true); setShowHome(false); };
+  const goHome = () => {
+    if (networkOpen) window.history.pushState({}, '', '/');
+    setNetworkOpen(false);
+    setShowHome(true);
+  };
   const [language, updateLanguage] = useState(()=>["en","es","ht"].includes(localStorage.getItem("sq_language"))?localStorage.getItem("sq_language"):"en");
   const setLanguage=value=>{updateLanguage(value);localStorage.setItem("sq_language",value);};
   const R=releaseCopy(language),U=uiCopy(language);
@@ -171,6 +197,7 @@ export default function App() {
     return (
       <HomePage
         language={language}
+        onNetwork={openNetwork}
         onPrevention={()=>{setRegion(broward);setShowHome(false);setStandardView("prevention");}}
         onDisaster={()=>{setShowHome(false);setStandardView("disaster");}}
         onPlan={()=>{setRegion(broward);setShowHome(false);setStandardView("plan");}}
@@ -202,12 +229,13 @@ export default function App() {
     <div className="app-shell">
       <header>
         <div>
-          <button className="logo logo-home" onClick={()=>setShowHome(true)} aria-label={R.home}>ShelterIQ</button>
+          <button className="logo logo-home" onClick={goHome} aria-label={R.home}>ShelterIQ</button>
         </div>
         <div className="header-actions">
           <LanguageToggle current={language} onChange={setLanguage} />
           <button
             onClick={() => {
+              if (networkOpen) { goHome(); return; }
               if (view === "outreach") {
                 setView(lastStandardView);
                 return;
@@ -216,7 +244,7 @@ export default function App() {
             }}
             className="btn-mode"
           >
-            {isOutreach ? U.user : U.outreach}
+            {networkOpen ? networkCopy(language).exit : isOutreach ? U.user : U.outreach}
           </button>
         </div>
       </header>
@@ -224,7 +252,7 @@ export default function App() {
       <OfflineBanner language={language} />
       {storageError&&<p className="search-notice" role="alert">{U.storageError}</p>}
 
-      {regional ? !region ? <main className="app-main"><div className="scroll-panel">
+      {networkOpen ? <Suspense fallback={<main className="app-main"><p role="status">{networkCopy(language).loading}</p></main>}><NetworkWorkspace language={language} view={networkView} onViewChange={changeNetworkView}/></Suspense> : <>{regional ? !region ? <main className="app-main"><div className="scroll-panel">
         <RegionPicker language={language} choose={selectRegion}/>
       </div></main> : outside ? <main className="app-main"><RegionBar region={region} language={language} change={changeRegion}/>
         <div className="scroll-panel"><RegionPicker language={language} choose={selectRegion}/></div></main> :
@@ -324,7 +352,7 @@ export default function App() {
           </div>
         )}
       </main>
-      </>}
+      </>}</>}
       <PrivacyControls language={language}/>
     </div>
   );
