@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { nodeHandler } from '../server/http-adapter.js';
 import * as store from '../server/demo/store.js';
+import { shouldRelayDemo, relayDemoRequest } from '../server/demo/shared-service.js';
 export default nodeHandler(GET, POST);
 const cookieName = 'sq_hoc_session';
 const token = request => (request.headers.get('cookie') || '').match(/(?:^|;\s*)sq_hoc_session=([a-f0-9]{64})(?:;|$)/)?.[1];
@@ -8,6 +9,7 @@ const json = (value, status = 200, headers = {}) => Response.json(value, { statu
 function errorResponse(error) { return json({ error: error.status ? error.message : 'Demo service unavailable. Please try again.' }, error.status || 503); }
 export async function GET(request) {
   try {
+    if (shouldRelayDemo(request)) return relayDemoRequest(request);
     const action = new URL(request.url).searchParams.get('action') || 'shelters';
     if (action === 'shelters') { const shelters = await store.listShelters(); return json({ demo: true, serverTime: new Date().toISOString(), shelters }); }
     const actor = await store.session(token(request));
@@ -26,6 +28,7 @@ export async function POST(request) {
     if (raw.length > 8000) return json({ error: 'Request too large.' }, 413);
     let input; try { input = JSON.parse(raw); } catch { return json({ error: 'Invalid request.' }, 400); }
     if (!input || typeof input !== 'object' || Array.isArray(input)) return json({ error: 'Invalid request.' }, 400);
+    if (shouldRelayDemo(request)) return relayDemoRequest(request, raw);
     const action = new URL(request.url).searchParams.get('action');
     const peer = createHash('sha256').update(request.headers.get('x-forwarded-for') || 'local').digest('hex');
     if (!await store.limited(action + ':' + peer, action === 'login' ? 20 : 120)) return json({ error: 'Too many requests. Please try again later.' }, 429);

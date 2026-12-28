@@ -9,7 +9,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "demo": "node scripts/record-demo.mjs",
-    "test": "node --test scripts/test-functional.mjs scripts/test-private-ai.mjs scripts/test-release.mjs scripts/test-map-links.mjs scripts/test-ai-request.mjs scripts/test-audit-fixes.mjs scripts/test-routing.mjs scripts/test-turn-progress.mjs scripts/test-regions.mjs scripts/test-demo.mjs && npm run test:demo-postgres",
+    "test": "node --test scripts/test-functional.mjs scripts/test-private-ai.mjs scripts/test-release.mjs scripts/test-map-links.mjs scripts/test-ai-request.mjs scripts/test-audit-fixes.mjs scripts/test-routing.mjs scripts/test-turn-progress.mjs scripts/test-regions.mjs scripts/test-demo.mjs scripts/test-demo-shared-service.mjs && npm run test:demo-postgres",
     "demo:setup": "node --env-file-if-exists=.env.local scripts/setup-demo.mjs",
     "test:demo-postgres": "node --experimental-test-module-mocks --test scripts/test-demo-postgres.mjs"
   },
