@@ -11,10 +11,12 @@ Fictional provider accounts follow `<shelter-id>@demo.shelteriq.test` (for examp
 ## Deploy the isolated version
 
 1. Create an empty database or schema-only Neon branch dedicated to fictional demo data. Use a different database/branch from production; the server rejects a connection to the same host and database as `DATABASE_URL`.
-2. Create a separate Vercel project linked to this repository's `main`. Configure `HOC_DEMO_DATABASE_URL` and `HOC_DEMO_ADMIN_PASSWORD` only on that demo project. Set `VITE_HOC_DEMO_ONLY=true` so its root page opens the demo. Do not copy real directory data or credentials into the demo database.
+2. Create a separate Vercel project. Import this repository's `main` when repository-owner access is available, or upload a ZIP created with `git archive --format=zip HEAD` through Vercel Drop. The ZIP contains the committed source without ignored local settings, database files, or dependencies. Configure `HOC_DEMO_DATABASE_URL` and `HOC_DEMO_ADMIN_PASSWORD` only on that demo project. Set `VITE_HOC_DEMO_ONLY=true` so its root page opens the demo. Do not copy real directory data or credentials into the demo database.
 3. With those demo settings available locally, run `npm run demo:setup` once against that database. This creates the `hoc_demo` tables, seeds missing fictional records, and creates/updates the private administrator password. Re-running setup preserves existing shelter counts and history.
 4. Deploy and test visitor and staff screens on separate devices. The hosted endpoint fails closed if demo storage is missing; it never falls back to the real `DATABASE_URL` or temporary serverless SQLite.
 5. Optionally set `VITE_HOC_DEMO_URL` on the public project to the verified dedicated demo address. Only then does the existing home page show a link to it. `/demo` is also a reserved route for local verification, but no demo entry is advertised on the public home page by default.
+
+A Drop deployment is a snapshot of the uploaded commit. Future pushes to `main` do not update it automatically. Upload a fresh committed archive to the same demo project for each release, or have the repository owner connect the Git integration. Redeploy after changing environment settings. Keep the real public app's existing Git deployment separate.
 
 Do not run database migration scripts or configure the production connection while testing this feature. The demonstration keeps its own shelters, staff assignments, sessions, policy proposals, rate limits, and audit history.
 
