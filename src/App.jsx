@@ -95,6 +95,14 @@ export default function App() {
     setLastStandardView(nextView);
     setView(nextView);
   };
+  const resetSearchMap = () => {
+    setNavTarget(null);
+    setMapMode("services");
+  };
+  const openResultsMap = () => {
+    resetSearchMap();
+    setStandardView("map");
+  };
 
   const handleSimpleSubmit = async (need, who, area) => {
     if (loading) return;
@@ -106,6 +114,7 @@ export default function App() {
       const meta = { need, who, area };
       logRequest(need,area,matched.length,language,matched.map(s=>s.id),who);
       setResults(matched);
+      resetSearchMap();
       setIntakeMeta(meta);
       recordAttempt({ query: `${need} · ${who} · ${area}`, resultsShown: matched });
       localStorage.setItem("sq_results", JSON.stringify(matched));
@@ -129,6 +138,7 @@ export default function App() {
         setSearchMessage(response.notice || "");
         recordAttempt({ query: situation, resultsShown: matched });
         setResults(matched);
+        resetSearchMap();
         localStorage.setItem("sq_results", JSON.stringify(matched));
         localStorage.setItem("sq_meta", JSON.stringify({ complex: true, ...response.meta }));
         localStorage.removeItem("sq_qa");
@@ -152,6 +162,7 @@ export default function App() {
         setSearchMessage(response.notice || "");
         setIntakeMeta({ complex: true, ...response.meta });
         setResults(matched);
+        resetSearchMap();
         localStorage.setItem("sq_results", JSON.stringify(matched));
         localStorage.setItem("sq_meta", JSON.stringify({ complex: true, ...response.meta }));
         localStorage.removeItem("sq_qa");
@@ -326,7 +337,7 @@ export default function App() {
               need={intakeMeta.need}
               who={intakeMeta.who}
               onSuggestNext={handleSuggestNext}
-              onViewMap={results.length > 0 ? () => setStandardView("map") : undefined}
+              onViewMap={results.length > 0 ? openResultsMap : undefined}
               onNavigateService={handleNavigateToService} onCrisisDetected={handleCrisisDetected}
             />
           </div>
